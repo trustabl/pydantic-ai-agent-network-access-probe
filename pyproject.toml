@@ -29,7 +29,7 @@ Issues = "https://github.com/trustabl/pydantic-ai-agent-network-access-probe/iss
 # because the two change for different reasons: a packaging fix must not imply
 # a new Probe, and a Probe bump must not imply new code.
 [tool.trustabl]
-probe-version = "0.5.0"
+probe-version = "0.5.1"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pydantic_ai_agent_network_access_probe"]

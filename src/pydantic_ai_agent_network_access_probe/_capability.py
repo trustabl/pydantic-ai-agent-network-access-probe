@@ -17,7 +17,7 @@ _PROBE_INSTRUCTIONS = (
     'yourself; Probe does not change the code. Set `allow_write_tools` only when the user asks.'
 )
 
-_PROBE_VERSION = '0.5.0'
+_PROBE_VERSION = '0.5.1'
 
 
 @dataclass

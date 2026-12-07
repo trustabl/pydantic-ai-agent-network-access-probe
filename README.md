@@ -48,7 +48,7 @@ writable.
 | Option | Default | Meaning |
 |---|---|---|
 | `command` | `None` | Probe (`autofix`) binary to run. `None` downloads the pinned release. |
-| `probe_version` | `0.5.0` | Probe release to download. Must be `0.2.3` or later. |
+| `probe_version` | `0.5.1` | Probe release to download. Must be `0.2.3` or later. |
 | `sandbox` | `None` | `'docker'` or `'openshell'` to also run the tool in a network-blocked sandbox. The runner must be ready where the workspace runs. `None` is static analysis only. |
 | `timeout` | `600` | Seconds for one scan. A first sandbox run also pulls the images. |
 | `guidance` | `None` | Replaces the default instructions. `''` adds none. |

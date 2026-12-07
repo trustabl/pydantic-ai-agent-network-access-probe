@@ -18,5 +18,5 @@ __all__ = [
     'probe_args',
 ]
 
-PROBE_VERSION = '0.5.0'
+PROBE_VERSION = '0.5.1'
 """Probe release this package is pinned to. Kept in step with `[tool.trustabl]`."""
