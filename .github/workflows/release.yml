@@ -24,12 +24,13 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Refuse to publish against a Probe release with no checksums
+      - name: Refuse to publish while the latest Probe release has no checksums
         run: |
           python - <<'PY'
-          import tomllib, urllib.request, urllib.error, sys
-          with open('pyproject.toml','rb') as f:
-              version = tomllib.load(f)['tool']['trustabl']['probe-version']
+          import re, urllib.request, urllib.error, sys
+          latest = urllib.request.urlopen(
+              'https://github.com/trustabl/agent-network-access-probe/releases/latest', timeout=30).geturl()
+          version = re.search(r'/releases/tag/v?([^/?#]+)', latest).group(1)
           url = f'https://github.com/trustabl/agent-network-access-probe/releases/download/v{version}/checksums.txt'
           try:
               urllib.request.urlopen(url, timeout=30)
