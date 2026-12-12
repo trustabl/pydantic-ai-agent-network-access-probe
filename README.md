@@ -47,18 +47,21 @@ writable.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `command` | `None` | Probe (`autofix`) binary to run. `None` downloads the pinned release. |
-| `probe_version` | `0.5.0` | Probe release to download. Must be `0.2.3` or later. |
+| `command` | `None` | Probe (`autofix`) binary to run. `None` downloads the release `probe_version` names. |
+| `probe_version` | `latest` | Probe release to download. `latest` resolves the newest release at run time; an exact version such as `0.5.1` pins it (`0.2.3` or later). |
 | `sandbox` | `None` | `'docker'` or `'openshell'` to also run the tool in a network-blocked sandbox. The runner must be ready where the workspace runs. `None` is static analysis only. |
 | `timeout` | `600` | Seconds for one scan. A first sandbox run also pulls the images. |
 | `guidance` | `None` | Replaces the default instructions. `''` adds none. |
 
 ## How it runs
 
-The tool runs Probe inside the agent's workspace. It downloads the pinned
+The tool runs Probe inside the agent's workspace. It downloads the latest
 [Probe release](https://github.com/trustabl/agent-network-access-probe/releases), checks it against the
 release's `checksums.txt` (a mismatch is a hard failure and nothing is executed) and caches it in
-`~/.trustabl-probe/`, the same folder the Probe MCP server uses. A sandboxed workspace cannot see that host
+`~/.trustabl-probe/v<version>/`, the same folder the Probe MCP server uses. The latest release is read from
+GitHub's `/releases/latest` redirect at run time (pre-releases are never picked), so new checks arrive
+without a package update. To hold one release, for reproducible runs or an offline machine, pin it:
+`AgentNetworkAccessProbe(probe_version='0.5.1')`. A sandboxed workspace cannot see that host
 path: add the `autofix` binary to the sandbox image and pass its path as `command`.
 
 No model call, no API key and no telemetry. Your code is analyzed where the workspace runs and is never

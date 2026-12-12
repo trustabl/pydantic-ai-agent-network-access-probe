@@ -1,17 +1,94 @@
-"""Resolve the pinned Probe binary (`autofix`): cached, else downloaded and checksum-verified."""
+"""Resolve the Probe binary (`autofix`), latest release or a pinned one: cached, else downloaded and checksum-verified."""
 
 from __future__ import annotations
 
+import functools
 import hashlib
+import json
+import os
 import platform
+import re
 import shutil
 import tarfile
 import tempfile
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
 
 RELEASE_URL = 'https://github.com/trustabl/agent-network-access-probe/releases/download'
+LATEST_URL = 'https://github.com/trustabl/agent-network-access-probe/releases/latest'
+API_LATEST_URL = 'https://api.github.com/repos/trustabl/agent-network-access-probe/releases/latest'
+
+# One path segment: the version lands in /releases/download/v<version>/ and in a
+# cache folder name, so a slash, '..' or URL metacharacter must never get through.
+_VERSION_RE = re.compile(r'^[0-9A-Za-z][0-9A-Za-z.+-]*$')
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D102
+        return None
+
+
+def _latest_from_redirect() -> str | None:
+    """Read the tag from github.com's /releases/latest redirect (no REST rate limit)."""
+    opener = urllib.request.build_opener(_NoRedirect)
+    request = urllib.request.Request(LATEST_URL, method='HEAD')
+    try:
+        with opener.open(request, timeout=30) as response:
+            location = response.headers.get('Location')
+    except urllib.error.HTTPError as error:
+        location = error.headers.get('Location')
+    except OSError:
+        return None
+    match = re.search(r'/releases/tag/([^/?#]+)', location or '')
+    return match.group(1) if match else None
+
+
+def _latest_from_api() -> str | None:
+    """Fallback: the REST API's latest release. Uses GITHUB_TOKEN when set."""
+    request = urllib.request.Request(API_LATEST_URL)
+    request.add_header('Accept', 'application/vnd.github+json')
+    token = os.environ.get('GITHUB_TOKEN')
+    if token:
+        request.add_header('Authorization', f'Bearer {token}')
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return json.load(response).get('tag_name') or None
+    except (OSError, ValueError):
+        return None
+
+
+@functools.lru_cache(maxsize=1)
+def latest_version() -> str:
+    """The newest Probe release, without the leading `v`.
+
+    GitHub's "latest" release never points at a pre-release or a draft. Resolved
+    once per process.
+    """
+    tag = _latest_from_redirect() or _latest_from_api()
+    if not tag:
+        raise RuntimeError(
+            'Could not resolve the latest Probe release (tried the github.com redirect '
+            "and the GitHub API). Pin an exact version instead, for example 0.5.1."
+        )
+    return _normalize(tag)
+
+
+def _normalize(version: str) -> str:
+    version = version.strip()
+    version = version[1:] if version.startswith('v') else version
+    if not _VERSION_RE.match(version) or '..' in version:
+        raise RuntimeError(f'Invalid Probe version {version!r}: give one release tag, such as 0.5.1.')
+    return version
+
+
+def resolve_version(version: str) -> str:
+    """Map a requested version to a release number. `'latest'` (or empty) is the
+    newest release; anything else pins exactly that release."""
+    if not version or version == 'latest':
+        return latest_version()
+    return _normalize(version)
 
 
 def platform_asset(version: str) -> tuple[str, str]:
@@ -70,11 +147,14 @@ def _sha256(path: Path) -> str:
 
 
 def ensure_binary(version: str) -> Path:
-    """Return a path to the pinned Probe, downloading and verifying it if needed.
+    """Return a path to Probe, downloading and verifying it if needed.
 
     Nothing is executed before the archive's SHA-256 matches the digest published
     in the release's `checksums.txt`. A mismatch deletes the download and raises.
+    `version` is `'latest'` or an exact release; the cache is keyed by the
+    resolved release, so a new release is downloaded once and then reused.
     """
+    version = resolve_version(version)
     asset, binary_name = platform_asset(version)
     target = cache_dir(version) / binary_name
     if target.exists():

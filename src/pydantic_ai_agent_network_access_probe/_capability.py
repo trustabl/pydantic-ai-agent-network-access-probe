@@ -17,7 +17,7 @@ _PROBE_INSTRUCTIONS = (
     'yourself; Probe does not change the code. Set `allow_write_tools` only when the user asks.'
 )
 
-_PROBE_VERSION = '0.5.0'
+_PROBE_VERSION = 'latest'
 
 
 @dataclass
@@ -43,19 +43,21 @@ class AgentNetworkAccessProbe(AbstractCapability[AgentDepsT]):
     )
     ```
 
-    The pinned Probe release is downloaded and verified against the release's
+    The latest Probe release (or the one `probe_version` pins) is downloaded and verified against the release's
     `checksums.txt` before anything is executed.
     """
 
     command: str | None = None
-    """Path to a Probe (`autofix`) binary. `None` downloads the pinned release."""
+    """Path to a Probe (`autofix`) binary. `None` downloads the release `probe_version` names."""
 
     probe_version: str = _PROBE_VERSION
     """Probe release to download when `command` is not set.
 
-    Pinned rather than tracking latest, so checksum verification stays meaningful
-    and a bad Probe release cannot reach every user at once. Must be 0.2.3 or
-    later, the first that runs without a model."""
+    `'latest'` resolves the newest release at run time, so a new Probe release
+    reaches users without a package update. Set an exact version, such as
+    `'0.5.1'`, to hold one release; it must be 0.2.3 or later, the first that runs
+    without a model. Either way the download is checked against the release's
+    `checksums.txt` before anything runs."""
 
     sandbox: Literal['docker', 'openshell'] | None = None
     """Also run the tool in a network-blocked sandbox with this runner, which must be

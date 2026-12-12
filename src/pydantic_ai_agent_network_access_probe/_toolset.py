@@ -186,7 +186,7 @@ def _raise_tool_failure(error: WorkspaceError) -> None:
 
 _INSTALL_HINT = (
     'Trustabl Probe is not available in this workspace.\n'
-    'The pinned Probe release was downloaded and verified on the host, but this workspace '
+    'The Probe release was downloaded and verified on the host, but this workspace '
     'cannot see that path, which is normal for a sandbox.\n'
     'Add the `autofix` binary from https://github.com/trustabl/agent-network-access-probe/releases '
     'to the sandbox image, and pass its path as `command`.'
@@ -217,7 +217,7 @@ class AgentNetworkAccessProbeToolset(FunctionToolset[AgentDepsT]):
         return await super().get_tools(ctx)
 
     async def _resolve_command(self, ctx: RunContext[AgentDepsT]) -> str:
-        """The pinned Probe, downloaded and checksum-verified on the host.
+        """The latest (or pinned) Probe, downloaded and checksum-verified on the host.
 
         Unlike the analyzer, an `autofix` on the workspace's PATH is not used: the
         name is too generic to trust as Probe. The host download is used only after
